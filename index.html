@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>한자 / 일본어 단어장 (웹)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f5f9;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: 100%;
+      max-width: 960px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+      padding: 20px 24px 24px;
+    }
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .menu {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      background: #edf0ff;
+      color: #2833a3;
+      font-weight: 500;
+    }
+    .btn:hover { background: #d9dfff; }
+    .hidden { display: none; }
+
+    .section {
+      border-radius: 12px;
+      border: 1px solid #e1e4f0;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #f9fafc;
+    }
+
+    label { font-size: 13px; }
+    input[type="text"], select, textarea {
+      width: 100%;
+      padding: 6px 8px;
+      margin-top: 3px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid #d5d9e8;
+    }
+
+    textarea { resize: vertical; min-height: 60px; }
+
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e1e4f0;
+      text-align: left;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: #eef3ff;
+      color: #334;
+    }
+
+    .study-card {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #e1e4f0;
+      background: #fff;
+      min-height: 250px;
+    }
+    .study-image {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .study-image img {
+      max-width: 300px;
+      max-height: 300px;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+    .inline-checkbox {
+      display: flex;
+      gap: 12px;
+      font-size: 13px;
+      margin: 4px 0 8px;
+    }
+    .inline-checkbox label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>한자 / 일본어 단어장 (웹)</h1>
+
+  <!-- 메인 메뉴 -->
+  <div class="menu">
+    <button class="btn" onclick="showSection('section-add')">단어 추가</button>
+    <button class="btn" onclick="showSection('section-list')">단어 목록 / 수정</button>
+    <button class="btn" onclick="showSection('section-study')">공부하기</button>
+    <button class="btn" onclick="showSection('section-review')">복습하기</button>
+  </div>
+
+  <!-- 단어 추가 -->
+  <div id="section-add" class="section">
+    <h2>단어 추가</h2>
+    <div class="row">
+      <div>
+        <label>뜻</label>
+        <input type="text" id="add-meaning">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>훈독(후리가나)</label>
+        <input type="text" id="add-kun-furi">
+      </div>
+      <div>
+        <label>훈독</label>
+        <input type="text" id="add-kun">
+      </div>
+      <div>
+        <label>훈독 뜻</label>
+        <input type="text" id="add-kun-mean">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>음독(후리가나)</label>
+        <input type="text" id="add-on-furi">
+      </div>
+      <div>
+        <label>음독</label>
+        <input type="text" id="add-on">
+      </div>
+      <div>
+        <label>음독 뜻</label>
+        <input type="text" id="add-on-mean">
+      </div>
+    </div>
+    <div>
+      <label>이미지 파일 (파일 이름 앞 4자리로 JLPT 판정: 0001~0608 = N3, 0609~1023 = N2, 1024~2136 = N1)</label>
+      <input type="file" id="add-image" accept="image/*">
+    </div>
+    <button class="btn" onclick="handleAddWord()">저장</button>
+  </div>
+
+  <!-- 단어 목록 / 수정 -->
+  <div id="section-list" class="section hidden">
+    <h2>단어 목록 / 수정</h2>
+    <div class="row">
+      <div>
+        <label>검색 (뜻 / 훈 / 음 / 후리가나)</label>
+        <input type="text" id="list-search" oninput="renderWordTable()">
+      </div>
+      <div>
+        <label>레벨 필터</label>
+        <select id="list-level" onchange="renderWordTable()">
+          <option value="ALL">전부</option>
+          <option value="N3">N3</option>
+          <option value="N2">N2</option>
+          <option value="N1">N1</option>
+        </select>
+      </div>
+    </div>
+    <table>
+      <thead>
+      <tr>
+        <th>#</th><th>레벨</th><th>뜻</th><th>훈독</th><th>음독</th><th>편집</th>
+      </tr>
+      </thead>
+      <tbody id="word-table-body"></tbody>
+    </table>
+  </div>
+
+  <!-- 공부하기 -->
+  <div id="section-study" class="section hidden">
+    <h2>공부하기</h2>
+    <div class="row">
+      <div>
+        <label>JLPT 레벨 선택</label>
+        <select id="study-level">
+          <option value="N3">N3</option>
+          <option value="N2">N2</option>
+          <option value="N1">N1</option>
+          <option value="ALL">전부</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <button class="btn" onclick="startStudy()">시작</button>
+      </div>
+    </div>
+
+    <div id="study-area" class="study-card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="badge" id="study-level-badge"></span>
+        <span id="study-index" style="font-size:12px;color:#666;"></span>
+      </div>
+
+      <div class="study-image" id="study-image-wrap"></div>
+
+      <div class="inline-checkbox">
+        <label><input type="checkbox" id="show-mean" checked> 의미</label>
+        <label><input type="checkbox" id="show-form" checked> 표기</label>
+        <label><input type="checkbox" id="show-furi" checked> 후리가나</label>
+        <label><input type="checkbox" id="show-read-mean" checked> 훈·음 뜻</label>
+      </div>
+
+      <pre id="study-text-top"></pre>
+      <pre id="study-text-on"></pre>
+
+      <div style="margin-top:8px;">
+        <label><input type="checkbox" id="know-mean"> 뜻을 알고 있음</label>
+        <label style="margin-left:10px;"><input type="checkbox" id="know-kun"> 훈을 알고 있음</label>
+        <label style="margin-left:10px;"><input type="checkbox" id="know-on"> 음을 알고 있음</label>
+      </div>
+
+      <div style="margin-top:10px; display:flex; justify-content:space-between;">
+        <button class="btn" id="btn-prev" onclick="prevStudy()">이전</button>
+        <button class="btn" id="btn-next" onclick="nextStudy()">다음</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 복습하기 -->
+  <div id="section-review" class="section hidden">
+    <h2>복습하기</h2>
+    <div class="row">
+      <div>
+        <label>JLPT 레벨</label>
+        <select id="review-level">
+          <option value="N3">N3</option>
+          <option value="N2">N2</option>
+          <option value="N1">N1</option>
+          <option value="ALL">전부</option>
+        </select>
+      </div>
+      <div>
+        <label>복습 종류</label>
+        <select id="review-mode">
+          <option value="mean">모양 해설 다시 찾아보기 (뜻 모르는 것)</option>
+          <option value="kun">훈독 공부 (훈 모르는 것)</option>
+          <option value="on">음독 공부 (음 모르는 것)</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <button class="btn" onclick="startReview()">시작</button>
+      </div>
+    </div>
+    <p style="font-size:13px; color:#777;">복습은 위의 공부하기 카드 UI를 그대로 사용합니다.</p>
+  </div>
+</div>
+
+<script>
+  // -------------------------------
+  // 데이터 / 저장
+  // -------------------------------
+  let words = [];
+
+  function loadWords() {
+    const raw = localStorage.getItem('words');
+    if (!raw) {
+      words = [];
+      return;
+    }
+    try {
+      words = JSON.parse(raw);
+    } catch (e) {
+      alert('저장된 단어 데이터를 읽는 중 오류가 발생했습니다. 새로 시작합니다.');
+      words = [];
+    }
+  }
+
+  function saveWords() {
+    localStorage.setItem('words', JSON.stringify(words));
+  }
+
+  function detectLevelFromImagePath(filename) {
+    if (!filename) return "";
+    // 파일명 앞 4자리 숫자 추출
+    const base = filename.split(/[/\\]/).pop();  // 경로 제거
+    const prefix = base.slice(0,4);
+    const num = parseInt(prefix, 10);
+    if (isNaN(num)) return "";
+    if (1 <= num && num <= 608) return "N3";
+    if (609 <= num && num <= 1023) return "N2";
+    if (1024 <= num && num <= 2136) return "N1";
+    return "";
+  }
+
+  // -------------------------------
+  // 화면 전환
+  // -------------------------------
+  function showSection(id) {
+    const sections = ['section-add', 'section-list', 'section-study', 'section-review'];
+    sections.forEach(secId => {
+      document.getElementById(secId).classList.toggle('hidden', secId !== id);
+    });
+    if (id === 'section-list') {
+      renderWordTable();
+    }
+  }
+
+  // -------------------------------
+  // 단어 추가
+  // -------------------------------
+  function handleAddWord() {
+    const meaning = document.getElementById('add-meaning').value.trim();
+    const kunFuri = document.getElementById('add-kun-furi').value.trim();
+    const kun = document.getElementById('add-kun').value.trim();
+    const kunMean = document.getElementById('add-kun-mean').value.trim();
+    const onFuri = document.getElementById('add-on-furi').value.trim();
+    const on = document.getElementById('add-on').value.trim();
+    const onMean = document.getElementById('add-on-mean').value.trim();
+    const fileInput = document.getElementById('add-image');
+    const file = fileInput.files[0];
+
+    if (!meaning) {
+      alert('뜻은 반드시 입력해야 합니다.');
+      return;
+    }
+
+    if (!file) {
+      // 이미지 없이 저장
+      const word = {
+        meaning,
+        kun_furi: kunFuri,
+        kun,
+        kun_mean: kunMean,
+        on_furi: onFuri,
+        on,
+        on_mean: onMean,
+        image: "",
+        image_name: "",
+        level: "",
+        know_mean: 0,
+        know_kun: 0,
+        know_on: 0
+      };
+      words.push(word);
+      saveWords();
+      alert('단어가 추가되었습니다. (이미지 없음)');
+      resetAddForm();
+      return;
+    }
+
+    // 이미지 있는 경우: base64로 저장 (간단한 구현)
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const dataUrl = e.target.result;
+      const imageName = file.name;
+      const level = detectLevelFromImagePath(imageName);
+
+      const word = {
+        meaning,
+        kun_furi: kunFuri,
+        kun,
+        kun_mean: kunMean,
+        on_furi: onFuri,
+        on,
+        on_mean: onMean,
+        image: dataUrl,     // base64
+        image_name: imageName,
+        level,
+        know_mean: 0,
+        know_kun: 0,
+        know_on: 0
+      };
+      words.push(word);
+      saveWords();
+      alert('단어가 추가되었습니다.');
+      resetAddForm();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function resetAddForm() {
+    document.getElementById('add-meaning').value = "";
+    document.getElementById('add-kun-furi').value = "";
+    document.getElementById('add-kun').value = "";
+    document.getElementById('add-kun-mean').value = "";
+    document.getElementById('add-on-furi').value = "";
+    document.getElementById('add-on').value = "";
+    document.getElementById('add-on-mean').value = "";
+    document.getElementById('add-image').value = "";
+  }
+
+  // -------------------------------
+  // 단어 목록 / 수정
+  // -------------------------------
+  function getWordLevel(w) {
+    if (w.level) return w.level;
+    if (w.image_name) return detectLevelFromImagePath(w.image_name);
+    return "";
+  }
+
+  function renderWordTable() {
+    const tbody = document.getElementById('word-table-body');
+    tbody.innerHTML = "";
+    const keyword = document.getElementById('list-search').value.trim();
+    const levelFilter = document.getElementById('list-level').value;
+
+    words.forEach((w, idx) => {
+      const level = getWordLevel(w);
+      if (levelFilter !== 'ALL' && level !== levelFilter) return;
+
+      if (keyword) {
+        const big = [
+          w.meaning || "",
+          w.kun || "",
+          w.kun_furi || "",
+          w.on || "",
+          w.on_furi || ""
+        ].join(" ");
+        if (!big.includes(keyword)) return;
+      }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${level ? `<span class="badge">${level}</span>` : ""}</td>
+        <td>${w.meaning || ""}</td>
+        <td>${w.kun || ""}</td>
+        <td>${w.on || ""}</td>
+        <td>
+          <button class="btn" onclick="editWord(${idx})">수정</button>
+          <button class="btn" onclick="deleteWord(${idx})">삭제</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function editWord(idx) {
+    const w = words[idx];
+    const meaning = prompt("뜻 수정", w.meaning || "");
+    if (meaning === null) return;
+    const kun = prompt("훈독 수정", w.kun || "");
+    if (kun === null) return;
+    const kunFuri = prompt("훈독(후리가나) 수정", w.kun_furi || "");
+    if (kunFuri === null) return;
+    const kunMean = prompt("훈독 뜻 수정", w.kun_mean || "");
+    if (kunMean === null) return;
+    const on = prompt("음독 수정", w.on || "");
+    if (on === null) return;
+    const onFuri = prompt("음독(후리가나) 수정", w.on_furi || "");
+    if (onFuri === null) return;
+    const onMean = prompt("음독 뜻 수정", w.on_mean || "");
+    if (onMean === null) return;
+
+    w.meaning = meaning.trim();
+    w.kun = kun.trim();
+    w.kun_furi = kunFuri.trim();
+    w.kun_mean = kunMean.trim();
+    w.on = on.trim();
+    w.on_furi = onFuri.trim();
+    w.on_mean = onMean.trim();
+    saveWords();
+    renderWordTable();
+  }
+
+  function deleteWord(idx) {
+    if (!confirm("정말 이 단어를 삭제하시겠습니까?")) return;
+    words.splice(idx, 1);
+    saveWords();
+    renderWordTable();
+  }
+
+  // -------------------------------
+  // 공부 / 복습 세션
+  // -------------------------------
+  let sessionWords = [];
+  let sessionIndex = 0;
+
+  function startStudy() {
+    if (words.length === 0) {
+      alert('저장된 단어가 없습니다.');
+      return;
+    }
+    const levelChoice = document.getElementById('study-level').value;
+
+    if (levelChoice === 'ALL') {
+      sessionWords = [...words];
+    } else {
+      sessionWords = words.filter(w => getWordLevel(w) === levelChoice);
+    }
+    if (sessionWords.length === 0) {
+      alert(`${levelChoice} 레벨 단어가 없습니다.`);
+      return;
+    }
+
+    // 섞기
+    sessionWords.sort(() => Math.random() - 0.5);
+    sessionIndex = 0;
+
+    document.getElementById('study-area').classList.remove('hidden');
+    setupStudyCheckboxEvents();
+    renderStudyCard();
+  }
+
+  function startReview() {
+    if (words.length === 0) {
+      alert('복습할 단어가 없습니다.');
+      return;
+    }
+    const levelChoice = document.getElementById('review-level').value;
+    const mode = document.getElementById('review-mode').value;
+
+    let levelWords;
+    if (levelChoice === 'ALL') {
+      levelWords = [...words];
+    } else {
+      levelWords = words.filter(w => getWordLevel(w) === levelChoice);
+    }
+    if (levelWords.length === 0) {
+      alert(`${levelChoice} 레벨 단어가 없습니다.`);
+      return;
+    }
+
+    if (mode === 'mean') {
+      sessionWords = levelWords.filter(w => !parseInt(w.know_mean || 0));
+    } else if (mode === 'kun') {
+      sessionWords = levelWords.filter(w => !parseInt(w.know_kun || 0));
+    } else {
+      sessionWords = levelWords.filter(w => !parseInt(w.know_on || 0));
+    }
+
+    if (sessionWords.length === 0) {
+      alert('해당 조건에 맞는 복습 대상 단어가 없습니다.');
+      return;
+    }
+
+    sessionWords.sort(() => Math.random() - 0.5);
+    sessionIndex = 0;
+    document.getElementById('study-area').classList.remove('hidden');
+    setupStudyCheckboxEvents();
+    renderStudyCard();
+  }
+
+  function setupStudyCheckboxEvents() {
+    ['show-mean','show-form','show-furi','show-read-mean']
+      .forEach(id => document.getElementById(id).onchange = renderStudyCard);
+  }
+
+  function renderStudyCard() {
+    if (sessionWords.length === 0) return;
+    const w = sessionWords[sessionIndex];
+
+    const total = sessionWords.length;
+    document.getElementById('study-index').textContent = `${sessionIndex + 1}/${total}`;
+    document.getElementById('study-level-badge').textContent = getWordLevel(w) || '';
+
+    // 이미지
+    const imgWrap = document.getElementById('study-image-wrap');
+    imgWrap.innerHTML = "";
+    if (w.image) {
+      const img = document.createElement('img');
+      img.src = w.image;
+      imgWrap.appendChild(img);
+    }
+
+    const showMean = document.getElementById('show-mean').checked;
+    const showForm = document.getElementById('show-form').checked;
+    const showFuri = document.getElementById('show-furi').checked;
+    const showReadMean = document.getElementById('show-read-mean').checked;
+
+    // 위쪽: 뜻 + 훈독
+    const topLines = [];
+    topLines.push("【뜻】");
+    if (showMean && w.meaning) topLines.push(`  · ${w.meaning}`);
+    else topLines.push("  · (숨김)");
+    topLines.push("");
+    topLines.push("【훈독】");
+    let addedKun = false;
+    if (showForm && w.kun) { topLines.push(`  · 표기: ${w.kun}`); addedKun = true; }
+    if (showFuri && w.kun_furi) { topLines.push(`  · 후리가나: ${w.kun_furi}`); addedKun = true; }
+    if (showReadMean && w.kun_mean) { topLines.push(`  · 뜻: ${w.kun_mean}`); addedKun = true; }
+    if (!addedKun) topLines.push("  · (정보 없음)");
+
+    document.getElementById('study-text-top').textContent = topLines.join("\n");
+
+    // 아래쪽: 음독
+    const onLines = [];
+    onLines.push("【음독】");
+    let addedOn = false;
+    if (showForm && w.on) { onLines.push(`  · 표기: ${w.on}`); addedOn = true; }
+    if (showFuri && w.on_furi) { onLines.push(`  · 후리가나: ${w.on_furi}`); addedOn = true; }
+    if (showReadMean && w.on_mean) { onLines.push(`  · 뜻: ${w.on_mean}`); addedOn = true; }
+    if (!addedOn) onLines.push("  · (정보 없음)");
+
+    document.getElementById('study-text-on').textContent = onLines.join("\n");
+
+    // 학습 체크
+    document.getElementById('know-mean').checked = !!parseInt(w.know_mean || 0);
+    document.getElementById('know-kun').checked = !!parseInt(w.know_kun || 0);
+    document.getElementById('know-on').checked = !!parseInt(w.know_on || 0);
+
+    // 버튼 상태
+    document.getElementById('btn-prev').disabled = sessionIndex === 0;
+    document.getElementById('btn-next').textContent = (sessionIndex === total - 1) ? "끝내기" : "다음";
+  }
+
+  function saveCurrentSessionState() {
+    if (sessionWords.length === 0) return;
+    const w = sessionWords[sessionIndex];
+    // 원본 words 배열에서도 같은 객체를 찾는다고 가정 (참조 유지)
+    w.know_mean = document.getElementById('know-mean').checked ? 1 : 0;
+    w.know_kun = document.getElementById('know-kun').checked ? 1 : 0;
+    w.know_on = document.getElementById('know-on').checked ? 1 : 0;
+    saveWords();
+  }
+
+  function prevStudy() {
+    if (sessionIndex <= 0) return;
+    saveCurrentSessionState();
+    sessionIndex--;
+    renderStudyCard();
+  }
+
+  function nextStudy() {
+    saveCurrentSessionState();
+    if (sessionIndex >= sessionWords.length - 1) {
+      if (confirm("마지막 단어입니다. 공부를 종료하시겠습니까?")) {
+        document.getElementById('study-area').classList.add('hidden');
+      }
+      return;
+    }
+    sessionIndex++;
+    renderStudyCard();
+  }
+
+  // 초기 로딩
+  loadWords();
+</script>
+</body>
+</html>
